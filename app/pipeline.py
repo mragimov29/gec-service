@@ -42,6 +42,7 @@ class HybridPipeline:
                 "found_by_gector": sum(1 for e in errors if "gector" in e["found_by"]),
                 "found_by_qwen": sum(1 for e in errors if "qwen" in e["found_by"]),
                 "found_by_both": sum(1 for e in errors if len(e["found_by"]) == 2),
+                "conflicts": sum(1 for e in errors if e["conflict"]),
             },
             "timing": {
                 "gector_s": round(gector_time, 3),
