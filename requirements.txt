@@ -1,0 +1,6 @@
+gector==1.2.0
+transformers<5  # gector 1.2.0 breaks on transformers 5.x model loading
+errant==3.0.2
+fastapi==0.139.0
+uvicorn[standard]==0.50.2
+httpx==0.28.1
