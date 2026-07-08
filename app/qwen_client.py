@@ -5,6 +5,10 @@ import httpx
 
 from app.config import OLLAMA_HOST, OLLAMA_MODEL, OLLAMA_TIMEOUT_S
 
+class QwenUnavailableError(Exception):
+    """Raised when the remote Ollama server cannot be reached."""
+
+
 SYSTEM_PROMPT = (
     "You are a surgical grammar correction engine for English text.\n\n"
     "CRITICAL RULES:\n"
@@ -56,18 +60,23 @@ class QwenCorrector:
             return False
 
     def correct_one(self, sentence: str) -> str:
-        resp = self.client.post(
-            f"{self.host}/api/chat",
-            json={
-                "model": self.model,
-                "messages": [
-                    {"role": "system", "content": SYSTEM_PROMPT},
-                    {"role": "user", "content": sentence},
-                ],
-                "stream": False,
-                "options": {"temperature": 0.0, "num_predict": 512},
-            },
-        )
+        try:
+            resp = self.client.post(
+                f"{self.host}/api/chat",
+                json={
+                    "model": self.model,
+                    "messages": [
+                        {"role": "system", "content": SYSTEM_PROMPT},
+                        {"role": "user", "content": sentence},
+                    ],
+                    "stream": False,
+                    "options": {"temperature": 0.0, "num_predict": 512},
+                },
+            )
+        except httpx.TransportError as exc:
+            raise QwenUnavailableError(
+                f"Qwen (Ollama) is unreachable at {self.host}: {exc}"
+            ) from exc
         resp.raise_for_status()
         return _extract_text(resp.json()["message"]["content"], sentence)
 

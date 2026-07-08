@@ -10,6 +10,7 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.pipeline import HybridPipeline
+from app.qwen_client import QwenUnavailableError
 
 pipeline: HybridPipeline | None = None
 
@@ -25,10 +26,38 @@ app = FastAPI(title="Hybrid GEC Service (GECToR + Qwen)", lifespan=lifespan)
 
 
 class DiagnoseRequest(BaseModel):
-    text: str = Field(..., min_length=1, max_length=20000)
+    text: str = Field(
+        ...,
+        min_length=1,
+        max_length=20000,
+        examples=["She dont like apples and I goes to school yesterday."],
+    )
+
+    model_config = {
+        "json_schema_extra": {
+            "examples": [
+                {"text": "She dont like apples and I goes to school yesterday."}
+            ]
+        }
+    }
 
 
-@app.get("/health")
+@app.get(
+    "/health",
+    responses={
+        200: {
+            "content": {
+                "application/json": {
+                    "example": {
+                        "status": "ok",
+                        "gector_loaded": True,
+                        "qwen_reachable": True,
+                    }
+                }
+            }
+        }
+    },
+)
 async def health():
     qwen_ok = pipeline.qwen.ping() if pipeline else False
     return {
@@ -38,12 +67,55 @@ async def health():
     }
 
 
-@app.post("/diagnose-hybrid")
+@app.post(
+    "/diagnose",
+    responses={
+        200: {
+            "content": {
+                "application/json": {
+                    "example": {
+                        "original_text": "She dont like apples and I goes to school yesterday.",
+                        "sentences": [
+                            "She dont like apples and I goes to school yesterday."
+                        ],
+                        "corrections": {
+                            "gector": "She doesn't like apples and I went to school yesterday.",
+                            "qwen": "She doesn't like apples and I went to school yesterday.",
+                        },
+                        "errors": [
+                            {
+                                "sentence_index": 0,
+                                "original": "dont",
+                                "corrected": "doesn't",
+                                "found_by": ["gector", "qwen"],
+                                "conflict": False,
+                            }
+                        ],
+                        "stats": {
+                            "total_errors": 2,
+                            "found_by_gector": 2,
+                            "found_by_qwen": 2,
+                            "found_by_both": 2,
+                            "conflicts": 0,
+                        },
+                        "timing": {
+                            "gector_s": 0.412,
+                            "qwen_s": 1.203,
+                            "total_s": 1.615,
+                        },
+                    }
+                }
+            }
+        }
+    },
+)
 async def diagnose_hybrid(req: DiagnoseRequest):
     if pipeline is None:
         raise HTTPException(status_code=503, detail="Models are still loading")
     try:
         # The pipeline is synchronous (torch + blocking HTTP); run off the event loop.
         return await run_in_threadpool(pipeline.diagnose, req.text)
+    except QwenUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Exception as exc:  # noqa: BLE001 — surface pipeline errors as 502
         raise HTTPException(status_code=502, detail=f"Pipeline error: {exc}") from exc
