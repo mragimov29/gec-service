@@ -9,6 +9,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
+from app.config import MAX_TEXT_LENGTH
 from app.pipeline import HybridPipeline
 from app.qwen_client import QwenUnavailableError
 
@@ -29,7 +30,7 @@ class DiagnoseRequest(BaseModel):
     text: str = Field(
         ...,
         min_length=1,
-        max_length=20000,
+        max_length=MAX_TEXT_LENGTH,
         examples=["She dont like apples and I goes to school yesterday."],
     )
 

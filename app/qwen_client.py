@@ -3,7 +3,14 @@ from typing import List
 
 import httpx
 
-from app.config import OLLAMA_HOST, OLLAMA_MODEL, OLLAMA_TIMEOUT_S
+from app.config import (
+    OLLAMA_HOST,
+    OLLAMA_MODEL,
+    OLLAMA_TIMEOUT_S,
+    QWEN_NUM_PREDICT,
+    QWEN_PING_TIMEOUT_S,
+    QWEN_TEMPERATURE,
+)
 
 class QwenUnavailableError(Exception):
     """Raised when the remote Ollama server cannot be reached."""
@@ -54,7 +61,7 @@ class QwenCorrector:
 
     def ping(self) -> bool:
         try:
-            r = self.client.get(f"{self.host}/api/tags", timeout=5)
+            r = self.client.get(f"{self.host}/api/tags", timeout=QWEN_PING_TIMEOUT_S)
             return r.status_code == 200
         except httpx.HTTPError:
             return False
@@ -70,7 +77,10 @@ class QwenCorrector:
                         {"role": "user", "content": sentence},
                     ],
                     "stream": False,
-                    "options": {"temperature": 0.0, "num_predict": 512},
+                    "options": {
+                        "temperature": QWEN_TEMPERATURE,
+                        "num_predict": QWEN_NUM_PREDICT,
+                    },
                 },
             )
         except httpx.TransportError as exc:

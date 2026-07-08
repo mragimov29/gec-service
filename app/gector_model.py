@@ -8,6 +8,7 @@ from gector import GECToR, load_verb_dict, predict
 from transformers import AutoTokenizer
 
 from app.config import (
+    GECTOR_BATCH_SIZE,
     GECTOR_KEEP_CONFIDENCE,
     GECTOR_MIN_ERROR_PROB,
     GECTOR_MODEL_ID,
@@ -37,5 +38,5 @@ class GectorCorrector:
                 keep_confidence=GECTOR_KEEP_CONFIDENCE,
                 min_error_prob=GECTOR_MIN_ERROR_PROB,
                 n_iteration=GECTOR_N_ITERATIONS,
-                batch_size=32,
+                batch_size=GECTOR_BATCH_SIZE,
             )
