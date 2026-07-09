@@ -2,7 +2,7 @@
 import os
 
 # Remote Ollama server (GPU machine)
-OLLAMA_HOST = os.environ.get("OLLAMA_HOST_URL", "http://192.168.68.91:11434")
+OLLAMA_HOST = os.environ.get("OLLAMA_HOST_URL", "http://100.66.194.83:11434")
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:14b")
 OLLAMA_TIMEOUT_S = float(os.environ.get("OLLAMA_TIMEOUT_S", "60"))
 

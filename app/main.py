@@ -10,6 +10,7 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.config import MAX_TEXT_LENGTH
+from app.constructions_api import router as constructions_router
 from app.pipeline import HybridPipeline
 from app.qwen_client import QwenUnavailableError
 
@@ -24,6 +25,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Hybrid GEC Service (GECToR + Qwen)", lifespan=lifespan)
+app.include_router(constructions_router)
 
 
 class DiagnoseRequest(BaseModel):
