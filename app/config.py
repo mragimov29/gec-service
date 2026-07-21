@@ -1,8 +1,18 @@
-"""Configuration for the hybrid GEC service."""
-import os
+"""Configuration for the hybrid GEC service.
 
-# Remote Ollama server (GPU machine)
-OLLAMA_HOST = os.environ.get("OLLAMA_HOST_URL", "http://100.66.194.83:11434")
+Every value comes from the environment; `.env` in the project root is loaded
+first (real env vars win over it). Host addresses have no committed defaults
+beyond localhost — see `.env.example`.
+"""
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+
+# Remote Ollama server (GPU machine) — set OLLAMA_HOST_URL in .env
+OLLAMA_HOST = os.environ.get("OLLAMA_HOST_URL", "http://localhost:11434")
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:14b")
 OLLAMA_TIMEOUT_S = float(os.environ.get("OLLAMA_TIMEOUT_S", "60"))
 
